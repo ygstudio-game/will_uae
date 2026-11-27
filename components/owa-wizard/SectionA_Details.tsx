@@ -17,6 +17,8 @@ import {
 import { useOwaStore } from "@/store/useOwaStore";
 import { transliterateToName } from "@/lib/transliterate";
 import { UploadedDocumentData, DocumentType } from "@/types/owa";
+import { DobInput } from "@/components/common/DobInput";
+import { normalizeDobToIso } from "@/lib/dates";
 
 function normalizeCountryFromNationality(nat?: string | null): string {
   if (!nat) return "";
@@ -155,6 +157,7 @@ export function SectionA_Details() {
       if (testator.emiratesId) {
         setEmiratesId(testator.emiratesId);
         setEmiratesIdUploaded(true);
+        setIsUaeResident(true);
       }
       if (testator.address) setAddress(testator.address);
       if (testator.email) setEmail(testator.email);
@@ -171,6 +174,7 @@ export function SectionA_Details() {
         if (eDoc) {
           setEmiratesIdUploaded(true);
           setEmiratesIdFileName(eDoc.fileName);
+          setIsUaeResident(true);
         }
         const aDoc = testator.documents.find((d) => d.documentType === "PROOF_OF_ADDRESS");
         if (aDoc) {
@@ -254,17 +258,18 @@ export function SectionA_Details() {
       setPassportUploaded(true);
       await saveDocument("PASSPORT", file.name, ocr.confidence, ocr);
       const extractedData: any = {};
-      if (ocr.fullName) {
+      if (ocr.fullName && !emiratesIdUploaded) {
         setFullName(ocr.fullName);
         extractedData.fullName = ocr.fullName;
       }
-      if (ocr.arabicName) {
+      if (ocr.arabicName && !emiratesIdUploaded) {
         setArabicName(ocr.arabicName);
         extractedData.arabicName = ocr.arabicName;
       }
-      if (ocr.dob) {
-        setDob(ocr.dob);
-        extractedData.dob = ocr.dob;
+      const normalizedDob = normalizeDobToIso(ocr.dob);
+      if (normalizedDob) {
+        setDob(normalizedDob);
+        extractedData.dob = normalizedDob;
       }
       if (ocr.nationality) {
         setNationality(ocr.nationality);
@@ -341,9 +346,14 @@ export function SectionA_Details() {
         setEmiratesId(ocr.emiratesId);
         extractedData.emiratesId = ocr.emiratesId;
       }
-      if (ocr.fullName && !fullName) {
+      if (ocr.fullName) {
         setFullName(ocr.fullName);
         extractedData.fullName = ocr.fullName;
+      }
+      const eidDob = normalizeDobToIso(ocr.dob);
+      if (eidDob && !dob) {
+        setDob(eidDob);
+        extractedData.dob = eidDob;
       }
 
       setAutofilledFields((prev) => ({
@@ -429,11 +439,11 @@ export function SectionA_Details() {
           </p>
         </div>
 
-        {/* UAE Residence Selector */}
+        {/* Emirates ID Selector */}
         <div className="bg-[#FAF7EE] p-4 sm:p-5 rounded-xl border border-[#E2D5BE] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div>
             <span className="text-sm font-semibold text-[#0B1528] block">
-              Do you currently reside in the UAE?
+              Do you have an Emirates ID?
             </span>
             <p className="text-[12px] text-[#6c6478] mt-0.5">
               {isUaeResident
@@ -454,7 +464,7 @@ export function SectionA_Details() {
                   : "text-[#3b3346] hover:text-[#231a30]"
               }`}
             >
-              In the UAE
+              Yes
             </button>
             <button
               type="button"
@@ -468,7 +478,7 @@ export function SectionA_Details() {
                   : "text-[#3b3346] hover:text-[#231a30]"
               }`}
             >
-              Outside the UAE
+              No
             </button>
           </div>
         </div>
@@ -579,7 +589,7 @@ export function SectionA_Details() {
                   ? "Read: Emirates ID number and official Arabic name."
                   : isUaeResident
                   ? "Front and back (required for UAE residents)."
-                  : "Front and back, if you reside in the UAE."}
+                  : "Front and back, if you have an Emirates ID."}
               </p>
               {emiratesIdUploaded && (
                 <div className="text-[12px] font-mono text-[#6c6478] truncate mb-3 bg-white px-2.5 py-1.5 rounded-md border border-[#e4dfe9]">
@@ -773,13 +783,12 @@ export function SectionA_Details() {
                 </span>
               )}
             </div>
-            <input
+            <DobInput
               id="field-dob"
-              type="date"
               required
               value={dob}
-              onChange={(e) => setDob(e.target.value)}
-              onBlur={handleBlur}
+              onChangeIso={(iso) => setDob(iso)}
+              onBlurIso={(iso) => syncToStore({ dob: iso || null })}
               className="w-full min-h-[48px] px-3.5 py-2.5 rounded-lg border border-[#cfc6da] text-[15px] text-[#231a30] focus:outline-none focus:border-[#382852] focus:ring-2 focus:ring-[#d7b48b]/30 bg-white transition-all"
             />
             <p className="text-[13px] text-[#6c6478] mt-1.5">
@@ -804,8 +813,17 @@ export function SectionA_Details() {
               type="text"
               required
               value={nationality}
-              onChange={(e) => setNationality(e.target.value)}
-              onBlur={handleBlur}
+              onChange={(e) => {
+                const nat = e.target.value;
+                setNationality(nat);
+                const derivedDomicile = normalizeCountryFromNationality(nat) || nat.trim();
+                setDomicileCountry(derivedDomicile);
+              }}
+              onBlur={() => {
+                const derivedDomicile = normalizeCountryFromNationality(nationality) || nationality.trim();
+                setDomicileCountry(derivedDomicile);
+                syncToStore(undefined, derivedDomicile);
+              }}
               placeholder="e.g. British"
               className="w-full min-h-[48px] px-3.5 py-2.5 rounded-lg border border-[#cfc6da] text-[15px] text-[#231a30] focus:outline-none focus:border-[#382852] focus:ring-2 focus:ring-[#d7b48b]/30 bg-white transition-all"
             />
@@ -861,17 +879,17 @@ export function SectionA_Details() {
               className="w-full min-h-[48px] px-3.5 py-2.5 rounded-lg border border-[#cfc6da] text-[15px] font-mono text-[#231a30] focus:outline-none focus:border-[#382852] focus:ring-2 focus:ring-[#d7b48b]/30 bg-white transition-all"
             />
             <p className="text-[13px] text-[#6c6478] mt-1.5">
-              {isUaeResident ? "Required for UAE residents." : "If you live in the UAE."}
+              {isUaeResident ? "Required if you have an Emirates ID." : "If you have an Emirates ID."}
             </p>
           </div>
         </div>
       </div>
 
-      {/* SECTION 3: Address, Domicile and Contact */}
+      {/* SECTION 3: Address and Contact */}
       <div className="bg-white p-6 sm:p-7 rounded-xl border border-[#e4dfe9] shadow-xs space-y-5">
         <div className="border-b border-[#f0ebf5] pb-3.5">
           <h2 className="text-[19px] font-serif font-bold text-[#231a30] leading-snug">
-            3. Address, domicile and contact
+            3. Address and contact
           </h2>
         </div>
 
@@ -893,41 +911,6 @@ export function SectionA_Details() {
             />
             <p className="text-[13px] text-[#6c6478] mt-1.5">
               Where you live now. The address of a property you own does not count.
-            </p>
-          </div>
-
-          {/* Country of Domicile */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="field-domicileCountry" className="block text-[14px] font-semibold text-[#231a30]">
-                Country of domicile *
-              </label>
-              {autofilledFields.domicileCountry ? (
-                <span className="text-[11px] text-[#1f5a3d] font-semibold bg-[#e8f4ee] px-2 py-0.5 rounded-md">
-                  Autofilled from {autofilledFields.domicileCountry}
-                </span>
-              ) : null}
-            </div>
-            <input
-              id="field-domicileCountry"
-              type="text"
-              required
-              value={domicileCountry}
-              onChange={(e) => {
-                const val = e.target.value;
-                setDomicileCountry(val);
-                updateActiveWill({ domicileCountry: val.trim() });
-              }}
-              onBlur={() => {
-                const val = domicileCountry.trim();
-                updateActiveWill({ domicileCountry: val });
-                syncToStore(undefined, val);
-              }}
-              placeholder="e.g. Origin country as mentioned in passport"
-              className="w-full min-h-[48px] px-3.5 py-2.5 rounded-lg border border-[#cfc6da] text-[15px] text-[#231a30] focus:outline-none focus:border-[#382852] focus:ring-2 focus:ring-[#d7b48b]/30 bg-white transition-all"
-            />
-            <p className="text-[13px] text-[#6c6478] mt-1.5">
-              Will be as per origin country mentioned in passport. Section Ten of your Will records it.
             </p>
           </div>
 

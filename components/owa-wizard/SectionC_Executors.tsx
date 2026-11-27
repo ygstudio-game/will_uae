@@ -5,6 +5,7 @@ import { Plus, Trash2, HeartHandshake, CheckCircle2, RotateCw, Edit2 } from "luc
 import { useOwaStore } from "@/store/useOwaStore";
 import { RoleType, PersonData } from "@/types/owa";
 import { UniversalPersonModal } from "@/components/owa-wizard/UniversalPersonModal";
+import { getUniqueSelectablePersons } from "@/lib/persons";
 
 interface SlotDef {
   role: RoleType;
@@ -56,6 +57,7 @@ export function SectionC_Executors() {
 
   const activeWill = application?.wills.find((w) => w.willIndex === activeWillIndex);
   const existingPersons = application?.persons || [];
+  const selectablePersons = getUniqueSelectablePersons(existingPersons, activeWill?.testatorPersonId);
 
   // Modal State for UniversalPersonModal
   const [modalOpen, setModalOpen] = useState(false);
@@ -140,40 +142,26 @@ export function SectionC_Executors() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Column: 3 Executor Slots */}
         <div className="lg:col-span-2 space-y-4">
-          {/* Quick Spouse Executor Banner: stays visible unless spouse is already 1st executor */}
-          {!isSpouseAlreadyPrimary && (
+          {/* Quick 1st Executor Banner */}
+          {!primaryPerson && (
             <div className="bg-[#382852] text-white p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
               <div className="flex items-center gap-3">
                 <HeartHandshake className="w-5 h-5 text-[#d7b48b] shrink-0" />
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-[#d7b48b]">
-                    Appoint Spouse as 1st Executor
+                    Appoint 1st Executor
                   </h4>
                   <p className="text-xs text-[#d9d0e6] mt-0.5">
-                    {potentialSpouse ? (
-                      <>
-                        Set <strong>{potentialSpouse.fullName || "your spouse"}</strong> as your primary executor and trustee.
-                        {primaryPerson && ` (Currently: ${primaryPerson.fullName})`}
-                      </>
-                    ) : (
-                      <>
-                        Most testators appoint their spouse as their primary executor and trustee.
-                        {primaryPerson && ` (Currently: ${primaryPerson.fullName})`}
-                      </>
-                    )}
+                    Appoint your primary executor and trustee to carry out your wishes.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={handleAppointSpouseExecutor}
+                onClick={() => handleAddNewPersonToSlot(SLOTS[0])}
                 className="px-4 py-2 bg-[#d7b48b] hover:bg-[#c5a37a] text-[#281b40] text-xs font-semibold rounded-full shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {primaryPerson
-                  ? "Switch 1st Executor to Spouse"
-                  : potentialSpouse
-                  ? `Appoint ${potentialSpouse.fullName ? potentialSpouse.fullName.split(" ")[0] : "Spouse"} as Executor`
-                  : "+ Appoint Spouse as Executor"}
+                + Appoint 1st Executor
               </button>
             </div>
           )}
@@ -181,8 +169,8 @@ export function SectionC_Executors() {
           {SLOTS.map((slot) => {
             const assignment = getAssignment(slot.role, slot.order);
             const executorPerson =
-              assignment?.person ||
-              existingPersons.find((p) => p.id === assignment?.personId);
+              existingPersons.find((p) => p.id === assignment?.personId) ||
+              assignment?.person;
             const isAssigned = !!assignment && !!executorPerson;
 
             // Slot Assigned View
@@ -284,13 +272,11 @@ export function SectionC_Executors() {
                         <option value="" disabled>
                           Select a person
                         </option>
-                        {existingPersons
-                          .filter((p) => Boolean(p.fullName?.trim()) && p.id !== activeWill?.testatorPersonId)
-                          .map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.fullName} ({p.relationship || "Person"})
-                            </option>
-                          ))}
+                        {selectablePersons.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName} ({p.relationship || "Person"})
+                          </option>
+                        ))}
                         <option value="__ADD_NEW__" className="font-semibold text-[#5b3fb0]">
                           + Add a new person...
                         </option>
@@ -303,19 +289,8 @@ export function SectionC_Executors() {
                       className="px-5 py-2.5 bg-[#0B1528] hover:bg-[#1a2942] text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer border border-[#A37E44]/40 active:scale-[0.98]"
                     >
                       <Plus className="w-4 h-4 text-[#d7b48b] stroke-[2.5]" />
-                      <span>+ Add a new person</span>
+                      <span>{slot.order === 1 ? "Appoint 1st Executor" : "Add a new person"}</span>
                     </button>
-
-                    {slot.order === 1 && !potentialSpouse && (
-                      <button
-                        type="button"
-                        onClick={handleAppointSpouseExecutor}
-                        className="px-3.5 py-2.5 border border-[#382852] text-[#382852] hover:bg-[#382852] hover:text-white text-xs font-semibold rounded-lg shadow-2xs flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
-                      >
-                        <HeartHandshake className="w-3.5 h-3.5" />
-                        + Appoint Spouse
-                      </button>
-                    )}
                   </div>
                 </div>
               </section>

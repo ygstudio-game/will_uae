@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeDobToIso } from "@/lib/dates";
 
 interface OcrExtractedData {
   fullName: string;
@@ -75,7 +76,7 @@ CRITICAL LEGAL & TRANSLITERATION RULES:
 2. Arabic Name:
    - If Emirates ID or UAE document: Extract the official Arabic name printed on the card exactly.
    - If Foreign Passport: Strictly provide the PHONETIC TRANSLITERATION into Arabic script (e.g. "John Michael Smith" -> "جون مايكل سميث", "David Alan Whitfield" -> "ديفيد ألان ويتفيلد"). DO NOT translate by meaning.
-3. Date format: Dates must strictly be in ISO format "YYYY-MM-DD". If not visible, return "".
+3. Date format: Extract Date of Birth (dob) and Expiry Date carefully from both the printed text and the bottom MRZ lines on passports/IDs, and strictly convert into ISO format "YYYY-MM-DD". If not visible, return "".
 4. Identification Numbers:
    - For Passport: Extract the passport number accurately.
    - For Emirates ID: Extract the 15-digit ID in format "784-XXXX-XXXXXXX-X".
@@ -160,6 +161,19 @@ Return ONLY valid JSON matching this schema:
         { status: 502 }
       );
     }
+
+    // Normalize extracted fields
+    if (parsedData.dob) {
+      parsedData.dob = normalizeDobToIso(parsedData.dob) || parsedData.dob;
+    }
+    if (parsedData.expiryDate) {
+      parsedData.expiryDate = normalizeDobToIso(parsedData.expiryDate) || parsedData.expiryDate;
+    }
+    if (parsedData.passportNumber) parsedData.passportNumber = parsedData.passportNumber.trim();
+    if (parsedData.emiratesId) parsedData.emiratesId = parsedData.emiratesId.trim();
+    if (parsedData.fullName) parsedData.fullName = parsedData.fullName.trim();
+    if (parsedData.arabicName) parsedData.arabicName = parsedData.arabicName.trim();
+    if (parsedData.nationality) parsedData.nationality = parsedData.nationality.trim();
 
     // Set source default if empty
     if (!parsedData.source) {

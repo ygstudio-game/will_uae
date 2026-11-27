@@ -209,9 +209,19 @@ export async function PATCH(
         if (p.id && !p.id.startsWith("draft-") && !p.id.startsWith("person-")) {
           existing = await prisma.person.findUnique({ where: { id: p.id } });
         }
+        if (!existing && p.emiratesId?.trim()) {
+          existing = await prisma.person.findFirst({
+            where: { applicationId: params.id, emiratesId: p.emiratesId.trim() },
+          });
+        }
+        if (!existing && p.passportNumber?.trim()) {
+          existing = await prisma.person.findFirst({
+            where: { applicationId: params.id, passportNumber: p.passportNumber.trim() },
+          });
+        }
         if (!existing) {
           existing = await prisma.person.findFirst({
-            where: { applicationId: params.id, fullName: p.fullName.trim() },
+            where: { applicationId: params.id, fullName: { equals: p.fullName.trim(), mode: "insensitive" } },
           });
         }
 

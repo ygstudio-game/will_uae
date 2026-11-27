@@ -269,7 +269,7 @@ export function Step1ChoosePackage({
                   state.primaryApplicant.nonUae
                 )}
                 {renderRadioQuestion(
-                  "Do you own any assets in the UAE?",
+                  "Do you own any assets/bank account in the UAE?",
                   false,
                   "uaeAssets",
                   state.primaryApplicant.uaeAssets
@@ -292,7 +292,7 @@ export function Step1ChoosePackage({
                     state.partnerApplicant.nonUae
                   )}
                   {renderRadioQuestion(
-                    "Does your partner own assets in the UAE?",
+                    "Does your partner own any assets/bank account in the UAE?",
                     true,
                     "uaeAssets",
                     state.partnerApplicant.uaeAssets

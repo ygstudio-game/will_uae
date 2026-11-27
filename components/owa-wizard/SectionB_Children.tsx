@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useOwaStore } from "@/store/useOwaStore";
 import { transliterateToName } from "@/lib/transliterate";
+import { DobInput } from "@/components/common/DobInput";
+import { normalizeDobToIso } from "@/lib/dates";
 
 export function SectionB_Children() {
   const {
@@ -195,9 +197,19 @@ export function SectionB_Children() {
 
       const ocr = json.data;
       const updates: any = {};
-      if (ocr.fullName) updates.fullName = ocr.fullName;
-      if (ocr.arabicName) updates.arabicName = ocr.arabicName;
-      if (ocr.dob) updates.dob = ocr.dob;
+      const childRecord = application?.persons.find((p) => p.id === personId);
+      const hasExistingEid = Boolean(
+        childRecord?.emiratesId ||
+          childRecord?.documents?.some((d) => d.documentType === "EMIRATES_ID")
+      );
+      if (ocr.fullName && (type === "EMIRATES_ID" || !hasExistingEid)) {
+        updates.fullName = ocr.fullName;
+      }
+      if (ocr.arabicName && (type === "EMIRATES_ID" || !hasExistingEid)) {
+        updates.arabicName = ocr.arabicName;
+      }
+      const normalizedChildDob = normalizeDobToIso(ocr.dob);
+      if (normalizedChildDob) updates.dob = normalizedChildDob;
       if (ocr.nationality) updates.nationality = ocr.nationality;
       if (ocr.passportNumber) updates.passportNumber = ocr.passportNumber;
       if (ocr.emiratesId) {
@@ -529,11 +541,11 @@ export function SectionB_Children() {
                   </div>
                 </div>
 
-                {/* Sub-segment: UAE Residence */}
+                {/* Sub-segment: Emirates ID */}
                 <div className="bg-[#f7f5fb] p-3.5 sm:p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold text-[#231a30] block">
-                      Does {child?.fullName ? child.fullName.split(" ")[0] : "this child"} live in the UAE?
+                      Does {child?.fullName ? child.fullName.split(" ")[0] : "this child"} have an Emirates ID?
                     </span>
                     <span className="text-[11px] text-[#6c6478]">
                       If the child lives in the UAE, an Emirates ID is required alongside their passport.
@@ -545,23 +557,23 @@ export function SectionB_Children() {
                       type="button"
                       onClick={() => handleUpdateChild(personId, { isUaeResident: true })}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        child?.isUaeResident
+                        child?.isUaeResident || Boolean(child?.emiratesId)
                           ? "bg-[#382852] text-white"
                           : "text-[#3b3346] hover:text-[#231a30]"
                       }`}
                     >
-                      In the UAE
+                      Yes
                     </button>
                     <button
                       type="button"
                       onClick={() => handleUpdateChild(personId, { isUaeResident: false })}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        !child?.isUaeResident
+                        !child?.isUaeResident && !child?.emiratesId
                           ? "bg-[#382852] text-white"
                           : "text-[#3b3346] hover:text-[#231a30]"
                       }`}
                     >
-                      Outside the UAE
+                      No
                     </button>
                   </div>
                 </div>
@@ -640,8 +652,8 @@ export function SectionB_Children() {
                     </div>
                   </div>
 
-                  {/* Emirates ID Tile (Only if in UAE) */}
-                  {child?.isUaeResident ? (
+                  {/* Emirates ID Tile (Unlocked if Yes or Emirates ID already uploaded) */}
+                  {(child?.isUaeResident || Boolean(child?.emiratesId)) ? (
                     <div
                       className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
                         child?.emiratesId
@@ -756,13 +768,10 @@ export function SectionB_Children() {
                     <label className="block text-xs font-semibold text-[#231a30] mb-1">
                       Date of birth *
                     </label>
-                    <input
-                      type="date"
-                      defaultValue={
-                        child?.dob ? new Date(child.dob).toISOString().split("T")[0] : ""
-                      }
-                      key={`child-dob-${child?.dob}`}
-                      onBlur={(e) => handleUpdateChild(personId, { dob: e.target.value })}
+                    <DobInput
+                      value={child?.dob}
+                      onChangeIso={(iso) => handleUpdateChild(personId, { dob: iso || null })}
+                      onBlurIso={(iso) => handleUpdateChild(personId, { dob: iso || null })}
                       className="w-full px-3.5 py-2.5 rounded-lg border border-[#cfc6da] text-sm focus:outline-none focus:border-[#5b3fb0] focus:ring-1 focus:ring-[#5b3fb0] bg-white"
                     />
                     {child?.dob && childAge !== null && (

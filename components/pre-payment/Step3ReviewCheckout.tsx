@@ -69,7 +69,7 @@ export function Step3ReviewCheckout({
         throw new Error(data.error || "Failed to dispatch verification code.");
       }
       setOtpSent(true);
-      setResendCooldown(60);
+      setResendCooldown(120);
       if (data.debugCode) {
         setDebugCode(data.debugCode);
       }

@@ -91,25 +91,39 @@ export async function POST(req: NextRequest) {
     }
 
     if (!person) {
-      // Check if a person with this name already exists in this application
-      const existingByName = await prisma.person.findFirst({
-        where: { applicationId, fullName: fullName.trim() },
-      });
+      // Check if a person with this Emirates ID, Passport, or name already exists in this application
+      let existingMatch = null;
+      if (emiratesId?.trim()) {
+        existingMatch = await prisma.person.findFirst({
+          where: { applicationId, emiratesId: emiratesId.trim() },
+        });
+      }
+      if (!existingMatch && passportNumber?.trim()) {
+        existingMatch = await prisma.person.findFirst({
+          where: { applicationId, passportNumber: passportNumber.trim() },
+        });
+      }
+      if (!existingMatch) {
+        existingMatch = await prisma.person.findFirst({
+          where: { applicationId, fullName: { equals: fullName.trim(), mode: "insensitive" } },
+        });
+      }
 
-      if (existingByName) {
+      if (existingMatch) {
         person = await prisma.person.update({
-          where: { id: existingByName.id },
+          where: { id: existingMatch.id },
           data: {
-            arabicName: arabicName?.trim() || existingByName.arabicName,
+            fullName: fullName.trim() || existingMatch.fullName,
+            arabicName: arabicName?.trim() || existingMatch.arabicName,
             isArabicApproved: Boolean(isArabicApproved),
-            dob: dob ? new Date(dob) : existingByName.dob,
-            nationality: nationality?.trim() || existingByName.nationality,
-            passportNumber: passportNumber?.trim() || existingByName.passportNumber,
-            emiratesId: emiratesId?.trim() || existingByName.emiratesId,
-            isUaeResident: isUaeResident ?? existingByName.isUaeResident,
-            address: address?.trim() || existingByName.address,
-            email: email?.trim() || existingByName.email,
-            phone: phone?.trim() || existingByName.phone,
+            dob: dob ? new Date(dob) : existingMatch.dob,
+            nationality: nationality?.trim() || existingMatch.nationality,
+            passportNumber: passportNumber?.trim() || existingMatch.passportNumber,
+            emiratesId: emiratesId?.trim() || existingMatch.emiratesId,
+            isUaeResident: isUaeResident ?? existingMatch.isUaeResident,
+            address: address?.trim() || existingMatch.address,
+            email: email?.trim() || existingMatch.email,
+            phone: phone?.trim() || existingMatch.phone,
             ...(signatureDataUrl !== undefined ? { signatureDataUrl } : {}),
           },
           include: { documents: true },

@@ -6,6 +6,7 @@ import { useOwaStore } from "@/store/useOwaStore";
 import { RoleType, PersonData } from "@/types/owa";
 import Link from "next/link";
 import { UniversalPersonModal } from "./UniversalPersonModal";
+import { getUniqueSelectablePersons } from "@/lib/persons";
 
 interface GuardianSlotDef {
   role: RoleType;
@@ -321,8 +322,8 @@ export function SectionD_Guardians() {
         {GUARDIAN_SLOTS.map((slot) => {
           const assignment = getAssignment(slot);
           const guardianPerson =
-            assignment?.person ||
-            existingPersons.find((p) => p.id === assignment?.personId);
+            existingPersons.find((p) => p.id === assignment?.personId) ||
+            assignment?.person;
           const isAssigned = !!assignment && !!guardianPerson;
           const slotKey = getSlotKey(slot);
 
@@ -427,13 +428,8 @@ export function SectionD_Guardians() {
                     <option value="__ADD_NEW__" className="font-semibold text-[#5b3fb0]">
                       + Add a new person...
                     </option>
-                    {existingPersons
-                      .filter(
-                        (p) =>
-                          Boolean(p.fullName?.trim()) &&
-                          p.id !== activeWill?.testatorPersonId &&
-                          !childAssignments.some((ca) => ca.personId === p.id)
-                      )
+                    {getUniqueSelectablePersons(existingPersons, activeWill?.testatorPersonId)
+                      .filter((p) => !childAssignments.some((ca) => ca.personId === p.id))
                       .map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.fullName} ({p.relationship || "Person"})

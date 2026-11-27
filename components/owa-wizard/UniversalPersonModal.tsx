@@ -15,6 +15,8 @@ import {
 import { PersonData, UploadedDocumentData } from "@/types/owa";
 import { transliterateToName } from "@/lib/transliterate";
 import { useOwaStore } from "@/store/useOwaStore";
+import { DobInput } from "@/components/common/DobInput";
+import { normalizeDobToIso } from "@/lib/dates";
 
 export const RELATIONSHIP_OPTIONS = [
   "Spouse",
@@ -104,6 +106,10 @@ export function UniversalPersonModal({
       setPersonDocuments(docs);
       const passDoc = docs.find((d) => d.documentType === "PASSPORT");
       const eidDoc = docs.find((d) => d.documentType === "EMIRATES_ID");
+      const hasEid = Boolean(personToEdit.emiratesId || eidDoc);
+      if (hasEid) {
+        setFormData((prev) => ({ ...prev, isUaeResident: true }));
+      }
       setUploadedPassportName(passDoc ? passDoc.fileName : personToEdit.passportNumber ? "Passport attached" : null);
       setUploadedEmiratesIdName(eidDoc ? eidDoc.fileName : personToEdit.emiratesId ? "Emirates ID attached" : null);
     } else {
@@ -160,15 +166,17 @@ export function UniversalPersonModal({
       const newAutofilled: Record<string, boolean> = { ...autofilledFields };
       const updates: Partial<PersonData> = {};
 
-      if (ocr.fullName) {
+      const hasExistingEid = Boolean(uploadedEmiratesIdName || formData.emiratesId);
+
+      if (ocr.fullName && (type === "EMIRATES_ID" || !hasExistingEid)) {
         updates.fullName = ocr.fullName;
         newAutofilled.fullName = true;
       }
 
-      if (ocr.arabicName) {
+      if (ocr.arabicName && (type === "EMIRATES_ID" || !hasExistingEid)) {
         updates.arabicName = ocr.arabicName;
         newAutofilled.arabicName = true;
-      } else if (ocr.fullName) {
+      } else if (ocr.fullName && !formData.arabicName) {
         const transliterated = await transliterateToName(ocr.fullName);
         if (transliterated) {
           updates.arabicName = transliterated;
@@ -176,8 +184,9 @@ export function UniversalPersonModal({
         }
       }
 
-      if (ocr.dob) {
-        updates.dob = ocr.dob;
+      const normalizedModalDob = normalizeDobToIso(ocr.dob);
+      if (normalizedModalDob) {
+        updates.dob = normalizedModalDob;
         newAutofilled.dob = true;
       }
 
@@ -330,12 +339,12 @@ export function UniversalPersonModal({
           </button>
         </div>
 
-        {/* UAE Residency Question — Asked BEFORE everything */}
+        {/* Emirates ID Question — Asked BEFORE everything */}
         <div className="mt-4 p-4 rounded-xl bg-[#FAF7EE] border border-[#E5E0D8] space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span className="text-xs font-bold text-[#0B1528] block">
-                Does this person live in the UAE? *
+                Does this person have an Emirates ID? *
               </span>
               <p className="text-[11.5px] text-[#6c6478] mt-0.5">
                 {formData.isUaeResident
@@ -353,7 +362,7 @@ export function UniversalPersonModal({
                     : "text-[#3b3346] hover:text-[#231a30]"
                 }`}
               >
-                In the UAE
+                Yes
               </button>
               <button
                 type="button"
@@ -364,7 +373,7 @@ export function UniversalPersonModal({
                     : "text-[#3b3346] hover:text-[#231a30]"
                 }`}
               >
-                Outside the UAE
+                No
               </button>
             </div>
           </div>
@@ -680,10 +689,9 @@ export function UniversalPersonModal({
                   </span>
                 )}
               </div>
-              <input
-                type="date"
-                value={formData.dob || ""}
-                onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
+              <DobInput
+                value={formData.dob}
+                onChangeIso={(iso) => setFormData((prev) => ({ ...prev, dob: iso }))}
                 className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-lg border border-[#cfc6da] focus:outline-none focus:border-[#5b3fb0] bg-white text-[#231a30]"
               />
             </div>

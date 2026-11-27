@@ -315,11 +315,11 @@ function PreviewContent() {
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#E5E0D8] px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs print:hidden">
         <div className="flex items-center gap-3">
           <Link
-            href="/wizard/review"
+            href="/dashboard"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#cfc6da] hover:border-[#0B1528] text-xs font-semibold text-[#0B1528] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Wizard</span>
+            <span>Back to Home</span>
           </Link>
           <div className="hidden sm:block h-4 w-px bg-[#E5E0D8]" />
           <div>

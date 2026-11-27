@@ -6,6 +6,7 @@ import { useOwaStore } from "@/store/useOwaStore";
 import { PersonData, RoleType } from "@/types/owa";
 import Link from "next/link";
 import { UniversalPersonModal } from "./UniversalPersonModal";
+import { getUniqueSelectablePersons } from "@/lib/persons";
 
 const PRIMARY_COLORS = ["#5b3fb0", "#4a3a86", "#d7b48b", "#2f7a55"];
 const SUB_COLORS = ["#c73a30", "#7a1d14"];
@@ -315,19 +316,14 @@ export function SectionE_Beneficiaries() {
     }
   };
 
-  // Eligible people for Primary dropdown (named, not testator, not already primary)
-  const eligiblePrimaryPersons = existingPersons.filter(
-    (p) =>
-      p.id !== testatorId &&
-      Boolean(p.fullName?.trim()) &&
-      !primaryAssignments.some((a) => a.personId === p.id)
+  // Eligible people for Primary dropdown (deduplicated, not testator, not already primary)
+  const eligiblePrimaryPersons = getUniqueSelectablePersons(existingPersons, testatorId).filter(
+    (p) => !primaryAssignments.some((a) => a.personId === p.id)
   );
 
-  // Eligible people for Substitute dropdown (named, not testator, not already primary or substitute)
-  const eligibleSubstitutePersons = existingPersons.filter(
+  // Eligible people for Substitute dropdown (deduplicated, not testator, not already primary or substitute)
+  const eligibleSubstitutePersons = getUniqueSelectablePersons(existingPersons, testatorId).filter(
     (p) =>
-      p.id !== testatorId &&
-      Boolean(p.fullName?.trim()) &&
       !primaryAssignments.some((a) => a.personId === p.id) &&
       !substituteAssignments.some((a) => a.personId === p.id)
   );
@@ -490,8 +486,8 @@ export function SectionE_Beneficiaries() {
             <div className="space-y-3">
               {primaryAssignments.map((assignment, index) => {
                 const person =
-                  assignment.person ||
-                  existingPersons.find((p) => p.id === assignment.personId);
+                  existingPersons.find((p) => p.id === assignment.personId) ||
+                  assignment.person;
 
                 return (
                   <div
@@ -601,11 +597,11 @@ export function SectionE_Beneficiaries() {
               </p>
             )}
 
-            {/* Add Primary Picker matching reference c-e-desktop.jpg */}
+            {/* Add Primary Picker */}
             {primaryAssignments.length < 4 && (
               <div className="pt-2">
                 <label className="block text-xs font-semibold text-[#231a30] mb-1.5">
-                  Add another primary beneficiary
+                  Add beneficiary
                 </label>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
                   <select
@@ -619,7 +615,7 @@ export function SectionE_Beneficiaries() {
                       Select a person
                     </option>
                     <option value="__ADD_NEW__" className="font-semibold text-[#5b3fb0]">
-                      + Add a new person or charity...
+                      + Add beneficiary...
                     </option>
                     {eligiblePrimaryPersons.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -627,28 +623,6 @@ export function SectionE_Beneficiaries() {
                       </option>
                     ))}
                   </select>
-
-                  {!potentialSpouse && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenAddPerson("BENEFICIARY_PRIMARY", "Spouse")}
-                      className="px-4 py-2.5 border-2 border-[#A37E44] text-[#7A5B28] hover:bg-[#FAF7EE] text-xs font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
-                    >
-                      <HeartHandshake className="w-3.5 h-3.5 text-[#A37E44]" />
-                      + Add Spouse
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenAddPerson("BENEFICIARY_PRIMARY", "Child")}
-                    className="px-5 py-2.5 bg-[#FAF7EE] hover:bg-[#F3EEDC] border-2 border-[#A37E44] text-[#0B1528] text-xs font-bold rounded-xl shadow-xs hover:shadow-md flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer active:scale-[0.98] group"
-                  >
-                    <div className="w-5 h-5 rounded-full bg-[#A37E44] text-white flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
-                      <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                    </div>
-                    <span>Add a new person or charity</span>
-                  </button>
                 </div>
               </div>
             )}
@@ -684,8 +658,8 @@ export function SectionE_Beneficiaries() {
             <div className="space-y-3">
               {substituteAssignments.map((assignment, index) => {
                 const person =
-                  assignment.person ||
-                  existingPersons.find((p) => p.id === assignment.personId);
+                  existingPersons.find((p) => p.id === assignment.personId) ||
+                  assignment.person;
                 const letter = SUB_LETTERS[index];
                 const aName =
                   substituteAssignments[0]?.person?.fullName ||
@@ -812,7 +786,7 @@ export function SectionE_Beneficiaries() {
                       Select a person
                     </option>
                     <option value="__ADD_NEW__" className="font-semibold text-[#5b3fb0]">
-                      + Add a new person or charity...
+                      + Add beneficiary...
                     </option>
                     {eligibleSubstitutePersons.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -871,8 +845,8 @@ export function SectionE_Beneficiaries() {
             <div className="grid grid-cols-2 gap-2">
               {primaryAssignments.map((assignment, index) => {
                 const p =
-                  assignment.person ||
-                  existingPersons.find((ep) => ep.id === assignment.personId);
+                  existingPersons.find((ep) => ep.id === assignment.personId) ||
+                  assignment.person;
                 return (
                   <div
                     key={assignment.id}
@@ -908,8 +882,8 @@ export function SectionE_Beneficiaries() {
             <div className="grid grid-cols-2 gap-2">
               {substituteAssignments.map((assignment, index) => {
                 const p =
-                  assignment.person ||
-                  existingPersons.find((ep) => ep.id === assignment.personId);
+                  existingPersons.find((ep) => ep.id === assignment.personId) ||
+                  assignment.person;
                 return (
                   <div
                     key={assignment.id}

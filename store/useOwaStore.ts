@@ -463,19 +463,56 @@ export const useOwaStore = create<OwaState>()(
             } catch (_) {}
           }
 
+          const syncPersonToServer = (targetAppId: string) => {
+            fetch("/api/persons", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                ...updatedPerson,
+                id: personId,
+                applicationId: targetAppId,
+              }),
+            })
+              .then((r) => r.json())
+              .then((resData) => {
+                if (resData?.success && resData?.person?.id && resData.person.id !== personId) {
+                  const serverId = resData.person.id as string;
+                  set((latestState) => {
+                    const app = latestState.application;
+                    if (!app) return {};
+                    const mergedPerson: PersonData = {
+                      ...updatedPerson,
+                      ...resData.person,
+                      documents: updatedPerson.documents?.length ? updatedPerson.documents : (resData.person.documents || []),
+                    };
+                    return {
+                      application: {
+                        ...app,
+                        persons: app.persons
+                          .filter((p) => p.id !== serverId)
+                          .map((p) => (p.id === personId ? mergedPerson : p)),
+                        wills: app.wills.map((w) => ({
+                          ...w,
+                          testatorPersonId: w.testatorPersonId === personId ? serverId : w.testatorPersonId,
+                          testatorPerson: w.testatorPerson?.id === personId ? mergedPerson : w.testatorPerson,
+                          roleAssignments: w.roleAssignments.map((ra) =>
+                            ra.personId === personId
+                              ? { ...ra, personId: serverId, person: mergedPerson }
+                              : ra
+                          ),
+                        })),
+                      },
+                    };
+                  });
+                }
+              })
+              .catch(() => {});
+          };
+
           // Server background sync if authenticated and not in local-only draft mode
           if (currentAppId && !currentAppId.startsWith("draft-")) {
             try {
-              fetch("/api/persons", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  ...personData,
-                  signatureDataUrl: updatedPerson.signatureDataUrl,
-                  id: personId,
-                  applicationId: currentAppId,
-                }),
-              }).catch(() => {});
+              syncPersonToServer(currentAppId);
             } catch (_) {}
           } else {
             // Check if user is authenticated and sync automatically
@@ -484,16 +521,7 @@ export const useOwaStore = create<OwaState>()(
               .then((d) => {
                 if (d.success && d.application?.id) {
                   set({ applicationId: d.application.id });
-                  fetch("/api/persons", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      ...personData,
-                      signatureDataUrl: updatedPerson.signatureDataUrl,
-                      id: personId,
-                      applicationId: d.application.id,
-                    }),
-                  }).catch(() => {});
+                  syncPersonToServer(d.application.id);
                 }
               })
               .catch(() => {});
@@ -739,7 +767,6 @@ export const useOwaStore = create<OwaState>()(
               p?.nationality?.trim() &&
               p?.passportNumber?.trim() &&
               p?.address?.trim() &&
-              will.domicileCountry?.trim() &&
               p?.phone?.trim() &&
               p?.email?.trim() &&
               eidOk

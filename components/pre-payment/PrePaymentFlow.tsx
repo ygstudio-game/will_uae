@@ -75,22 +75,43 @@ export function PrePaymentFlow({ onSuccess }: PrePaymentFlowProps) {
     };
   }, []);
 
-  // Save to localStorage whenever meaningful state changes
-  const saveDraft = useCallback((nextState: PrePaymentJourneyState) => {
-    setState(nextState);
-    try {
-      const { activeModal, ...persistentData } = nextState;
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(persistentData));
-    } catch (e) {
-      console.warn("Failed to persist pre-payment draft to localStorage", e);
-    }
+  // Sync step on browser Back/Forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const stepParam = parseInt(params.get("step") || "1", 10);
+        if (stepParam >= 1 && stepParam <= 4) {
+          setState((prev) => ({ ...prev, step: stepParam as 1 | 2 | 3 | 4 }));
+        }
+      } catch (_) {}
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  // Save to localStorage whenever meaningful state changes (functional updater prevents stale closures)
+  const saveDraft = useCallback(
+    (updater: PrePaymentJourneyState | ((prev: PrePaymentJourneyState) => PrePaymentJourneyState)) => {
+      setState((prev) => {
+        const nextState = typeof updater === "function" ? updater(prev) : updater;
+        try {
+          const { activeModal, ...persistentData } = nextState;
+          localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(persistentData));
+        } catch (e) {
+          console.warn("Failed to persist pre-payment draft to localStorage", e);
+        }
+        return nextState;
+      });
+    },
+    []
+  );
+
   const handleUpdatePackage = (pkg: PrePaymentPackageType) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       packageType: pkg,
-    });
+    }));
   };
 
   const handleUpdateApplicantEligibility = (
@@ -98,30 +119,30 @@ export function PrePaymentFlow({ onSuccess }: PrePaymentFlowProps) {
     field: keyof PrePaymentApplicant,
     value: boolean
   ) => {
-    if (isPartner) {
-      saveDraft({
-        ...state,
-        partnerApplicant: {
-          ...state.partnerApplicant,
-          [field]: value,
-        },
-      });
-    } else {
-      saveDraft({
-        ...state,
-        primaryApplicant: {
-          ...state.primaryApplicant,
-          [field]: value,
-        },
-      });
-    }
+    saveDraft((prev) =>
+      isPartner
+        ? {
+            ...prev,
+            partnerApplicant: {
+              ...prev.partnerApplicant,
+              [field]: value,
+            },
+          }
+        : {
+            ...prev,
+            primaryApplicant: {
+              ...prev.primaryApplicant,
+              [field]: value,
+            },
+          }
+    );
   };
 
   const handleUpdateFullName = (fullName: string) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       fullName,
-    });
+    }));
   };
 
   const handleUpdateApplicantDetails = (
@@ -129,59 +150,59 @@ export function PrePaymentFlow({ onSuccess }: PrePaymentFlowProps) {
     field: "married" | "children",
     value: boolean
   ) => {
-    if (isPartner) {
-      saveDraft({
-        ...state,
-        partnerApplicant: {
-          ...state.partnerApplicant,
-          [field]: value,
-        },
-      });
-    } else {
-      saveDraft({
-        ...state,
-        primaryApplicant: {
-          ...state.primaryApplicant,
-          [field]: value,
-        },
-      });
-    }
+    saveDraft((prev) =>
+      isPartner
+        ? {
+            ...prev,
+            partnerApplicant: {
+              ...prev.partnerApplicant,
+              [field]: value,
+            },
+          }
+        : {
+            ...prev,
+            primaryApplicant: {
+              ...prev.primaryApplicant,
+              [field]: value,
+            },
+          }
+    );
   };
 
   const handleUpdateEmail = (email: string) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       email,
       isEmailVerified: false,
-    });
+    }));
   };
 
   const handleVerifyEmail = (isEmailVerified: boolean) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       isEmailVerified,
-    });
+    }));
   };
 
   const handleUpdatePhone = (phoneNumber: string) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       phoneNumber,
-    });
+    }));
   };
 
   const handleUpdateInclusionTab = (activeInclusionTab: PrePaymentInclusionTab) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       activeInclusionTab,
-    });
+    }));
   };
 
   const handleToggleTerms = (termsAccepted: boolean) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       termsAccepted,
-    });
+    }));
   };
 
   const handleOpenModal = (modal: PrePaymentModalType) => {
@@ -193,10 +214,10 @@ export function PrePaymentFlow({ onSuccess }: PrePaymentFlowProps) {
   };
 
   const handleGoToStep = (step: 1 | 2 | 3 | 4) => {
-    saveDraft({
-      ...state,
+    saveDraft((prev) => ({
+      ...prev,
       step,
-    });
+    }));
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.set("step", String(step));
@@ -211,11 +232,11 @@ export function PrePaymentFlow({ onSuccess }: PrePaymentFlowProps) {
       handleCloseModal();
       handleGoToStep(3);
     } else {
-      saveDraft({
-        ...state,
+      saveDraft((prev) => ({
+        ...prev,
         email: lookupEmail,
         step: 1,
-      });
+      }));
       handleCloseModal();
     }
   };

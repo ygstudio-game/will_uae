@@ -5,6 +5,7 @@ import { FitToWidth } from "./FitToWidth";
 import { ADJDCourtHeader } from "./ADJDCourtHeader";
 import { ADJDCourtFooter } from "./ADJDCourtFooter";
 import { PersonData, RoleAssignmentData, WillData } from "@/types/owa";
+import { formatDateArabic } from "@/lib/dates";
 
 interface Props {
   will: WillData;
@@ -22,6 +23,10 @@ const fmtDate = (d?: string | null) => {
   } catch {
     return d;
   }
+};
+const fmtDateAr = (d?: string | null) => {
+  const formatted = formatDateArabic(d);
+  return formatted ? <span dir="ltr" style={{ display: "inline-block" }}>{formatted}</span> : "";
 };
 const arName = (p: P) => (p ? p.arabicName || p.fullName : "");
 const AR_LETTERS = ["أ", "ب", "ج", "د", "هـ"];
@@ -106,7 +111,7 @@ function PersonBlock(props: {
   return (
     <>
       <Row bold h={leadH} pt={leadPt} en={leadEn} ar={leadAr} enVal={p?.fullName} arVal={arName(p)} />
-      {dob && <Row h={h} en="born on" ar="المولود في" enVal={fmtDate(p?.dob)} arVal={fmtDate(p?.dob)} />}
+      {dob && <Row h={h} en="born on" ar="المولود في" enVal={fmtDate(p?.dob)} arVal={fmtDateAr(p?.dob)} />}
       {nationality && <Row h={h} en="nationalty" ar="من الجنسية" enVal={p?.nationality} arVal={p?.nationality} />}
       <Row h={h} en="holder of Passport Number" ar="حامل جواز سفر رقم" enVal={p?.passportNumber} arVal={p?.passportNumber} />
       {eid && <Row h={h} en="with UAE Identity Card No (if applicable)" ar="وبطاقة هوية الإمارات رقم (إن وجدت)" enVal={p?.emiratesId} arVal={p?.emiratesId} />}
@@ -168,7 +173,7 @@ export function ADJDBilingualWillDocument({ will, testator, assignments }: Props
           <div className="aw-card" style={{ marginTop: 2.9 + "pt", paddingTop: "9.3pt" }}>
             <Row wide h={49.9} en="I," ar="أنا" enVal={testator.fullName} arVal={testator.arabicName || testator.fullName} />
             <Row wide h={49.9} en="nationality" ar="احمل الجنسية" enVal={testator.nationality} arVal={testator.nationality} />
-            <Row wide h={49.9} en="born on" ar="مولود في" enVal={fmtDate(testator.dob)} arVal={fmtDate(testator.dob)} />
+            <Row wide h={49.9} en="born on" ar="مولود في" enVal={fmtDate(testator.dob)} arVal={fmtDateAr(testator.dob)} />
             <Row wide h={49.9} en="holder of Passport Number" ar="أحمل جواز سفر رقم" enVal={testator.passportNumber} arVal={testator.passportNumber} />
             <Row wide h={49.9} en="with UAE Identity Card No (if applicable)" ar="بطاقة هوية الإمارات رقم (إن وجدت)" enVal={testator.emiratesId} arVal={testator.emiratesId} />
             <Row wide h={49.9} en="residing at" ar="عنواني في دولة الإمارات العربية المتحدة" enVal={testator.address} arVal={testator.address} />
@@ -266,7 +271,7 @@ export function ADJDBilingualWillDocument({ will, testator, assignments }: Props
               en="does not survive me, but in such event only, I direct my trustees to make over the whole residue and remainder of my means and estate in the following manner:"
               ar="لم يبق على قيد الحياة من بعدي، وفي هذه الحالة فقط، فإني أوجه أوصيائي بأن يحولوا كل الباقي من أموالي وممتلكاتي على النحو التالي:" />
             <Row bold h={44.5} pt={9} en={pctEn("a", subs[0]?.sharePercentage)} ar={pctAr("أ", subs[0]?.sharePercentage)} enVal={subs[0]?.person?.fullName} arVal={arName(subs[0]?.person)} />
-            <Row h={42.5} en="born on" ar="المولود في" enVal={fmtDate(subs[0]?.person?.dob)} arVal={fmtDate(subs[0]?.person?.dob)} />
+            <Row h={42.5} en="born on" ar="المولود في" enVal={fmtDate(subs[0]?.person?.dob)} arVal={fmtDateAr(subs[0]?.person?.dob)} />
             <Row h={42.5} en="holder of Passport Number" ar="حامل جواز سفر رقم" enVal={subs[0]?.person?.passportNumber} arVal={subs[0]?.person?.passportNumber} />
             <Para pt={11} pb={22}
               en="(and in the event of her/him not surviving me or failing to take a vested interest, then to her/his children as shall survive me to share equally among them if more than one)."
@@ -278,7 +283,7 @@ export function ADJDBilingualWillDocument({ will, testator, assignments }: Props
         <Page n={5}>
           <div className="aw-card aw-card--tight" style={{ marginTop: "-1.3pt" }}>
             <Row bold h={52} pt={12} en={pctEn("b", subs[1]?.sharePercentage)} ar={pctAr("ب", subs[1]?.sharePercentage)} enVal={subs[1]?.person?.fullName} arVal={arName(subs[1]?.person)} />
-            <Row h={40} en="born on" ar="المولود في" enVal={fmtDate(subs[1]?.person?.dob)} arVal={fmtDate(subs[1]?.person?.dob)} />
+            <Row h={40} en="born on" ar="المولود في" enVal={fmtDate(subs[1]?.person?.dob)} arVal={fmtDateAr(subs[1]?.person?.dob)} />
             <Row h={42} en="holder of Passport Number" ar="حامل جواز سفر رقم" enVal={subs[1]?.person?.passportNumber} arVal={subs[1]?.person?.passportNumber} />
             <LiRow k="c)" ka="ج)" pt={13} en="If any part of the residue of my estate falls to a beneficiary who has not attained the age of twenty-one (21) years, my trustees shall hold the same in trust for this beneficiary until the age of twenty-one (21) years is attained." ar="في حال أيلولة أي جزء من باقي ممتلكاتي إلى منتفع لم يبلغ سن الحادي والعشرين (21) عاماً يحتفظ أوصيائي بذلك الجزء كأمانة لصالح ذلك المستفيد لحين بلوغه سن الحادي والعشرين (21) عاماً." />
             <LiRow k="d)" ka="د)" en="Income arising from such share shall be accumulated but my trustees may apply all or part of the income or capital of this share for the maintenance, education or benefit of this beneficiary." ar="يتم حفظ الدخل الناشئ عن مثل هذه الحصة تراكمياً، ومع ذلك يجوز لمنفذي وصيتي استخدام كل هذا الدخل/ رأس المال أو بعض منه من أجل إعالة ذلك المنتفع وتعليمه وتحقيق مصالحه." />
@@ -307,7 +312,7 @@ export function ADJDBilingualWillDocument({ will, testator, assignments }: Props
             {childSlots.map((c, i) => (
               <div key={c?.id ?? `slot-${i}`} style={i > 0 ? { marginTop: "13.5pt" } : undefined}>
                 <Row bold h={39} pt={13} en={`${i + 1}. My child named`} ar={`${i + 1}. ابني / ابنتي`} enVal={c?.fullName} arVal={arName(c)} />
-                <Row h={38.6} en="born on" ar="المولود في" enVal={fmtDate(c?.dob)} arVal={fmtDate(c?.dob)} />
+                <Row h={38.6} en="born on" ar="المولود في" enVal={fmtDate(c?.dob)} arVal={fmtDateAr(c?.dob)} />
                 <Row h={38.6} en="nationalty" ar="من الجنسية" enVal={c?.nationality} arVal={c?.nationality} />
                 <Row h={38.6} en="holder of Passport Number" ar="حامل جواز سفر رقم" enVal={c?.passportNumber} arVal={c?.passportNumber} />
               </div>
@@ -335,7 +340,7 @@ export function ADJDBilingualWillDocument({ will, testator, assignments }: Props
         <Page n={8} skyline>
           <div className="aw-card">
             <Bar en="TEN: Execution and Attestation" ar="عاشراً: الإشهاد والتنفيذ" />
-            <Row bold h={62} pt={20} en="Finally: I declare that my country of domicile is" ar="أخيراً: أعلن أنّ موطني الأمّ هو" enVal={will.domicileCountry || ""} arVal={will.domicileCountry || ""} />
+            <Row bold h={62} pt={20} en="Finally: I declare that my country of domicile is" ar="أخيراً: أعلن أنّ موطني الأمّ هو" enVal={testator.nationality?.trim() || will.domicileCountry || ""} arVal={testator.nationality?.trim() || will.domicileCountry || ""} />
             <Para pt={4} pb={6} en="and I am residing in the United Arab Emirates at the time of writing this Will." ar="وأنّي مقيم في دولة الإمارات العربية المتحدة في وقت كتابتي لهذه الوصية." />
             <Para bold pt={10} pb={8} en="Iconfirm that the information contained within this document is true and accurate and I am legally responsible for the information contained herein." ar="تم اعداد هذه الوصية بمعرفتي وأقر بمسؤوليتي القانونية عن صحة كافة البيانات الواردة فيها." />
             <Row h={47} en="Name" ar="الاسم" enVal={testator.fullName} arVal={testator.arabicName || testator.fullName} />
@@ -354,7 +359,7 @@ export function ADJDBilingualWillDocument({ will, testator, assignments }: Props
                 testator.signatureDataUrl ||
                 (typeof window !== "undefined"
                   ? localStorage.getItem(`owa_signature_${testator.id}`) ||
-                    localStorage.getItem("owa_signature_latest")
+                  localStorage.getItem("owa_signature_latest")
                   : null);
               return (
                 <Grid>

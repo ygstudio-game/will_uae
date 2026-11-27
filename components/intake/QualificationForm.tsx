@@ -263,7 +263,7 @@ export function QualificationForm({ onComplete, initialData }: QualificationForm
         {/* Q5 */}
         <div className="flex items-center justify-between p-3.5 rounded-lg border border-[#E5E0D8] bg-[#FAF7F2]/40">
           <div>
-            <p className="text-xs font-bold text-gray-900">5. Do you own any assets in the UAE? *</p>
+            <p className="text-xs font-bold text-gray-900">5. Do you own any assets/bank account in the UAE? *</p>
             <p className="text-[11px] text-gray-500">Bank accounts, property, cars, or end-of-service gratuity.</p>
           </div>
           <div className="flex gap-2">
@@ -426,7 +426,7 @@ export function QualificationForm({ onComplete, initialData }: QualificationForm
 
           <div className="flex items-center justify-between p-3.5 rounded-lg border border-[#E5E0D8] bg-[#FAF7F2]/40">
             <div>
-              <p className="text-xs font-bold text-gray-900">Does your partner own assets in the UAE? *</p>
+              <p className="text-xs font-bold text-gray-900">Does your partner own any assets/bank account in the UAE? *</p>
             </div>
             <div className="flex gap-2">
               <button
