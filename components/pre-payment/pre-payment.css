@@ -925,4 +925,4 @@ button.pre-package{display:block;appearance:none;width:100%;text-align:left;font
 
 /* Hosted checkout anchors retain button layout. */
 .saas-pay-cta,.saas-mobile-pay a.btn{text-decoration:none;text-align:center;justify-content:center}
-.nomod-handoff-note{line-height:1.55;margin:16px 0}
+.nomod-handoff-note{line-height:1.55;max-width:980px;margin:16px auto 0;text-align:center}
