@@ -193,7 +193,7 @@ export function Step1ChoosePackage({
                 </span>
               </span>
               <span className="premium-package-detail">
-                One Will for your assets, your beneficiaries and the people you appoint.
+                One Will for one person.
               </span>
             </span>
             <span className="pre-package-action">
@@ -234,7 +234,7 @@ export function Step1ChoosePackage({
                 </span>
               </span>
               <span className="premium-package-detail">
-                Two separate Wills. One person can complete both, with different wishes for each.
+                Two separate Wills, one for each partner.
               </span>
             </span>
             <span className="pre-package-action">

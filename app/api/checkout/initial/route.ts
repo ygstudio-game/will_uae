@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createSessionToken, setSessionCookie } from "@/lib/auth-otp";
+import { createNomodCheckoutSession } from "@/lib/nomod";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,6 +12,8 @@ export async function POST(req: NextRequest) {
       phoneNumber,
       packageType = "INDIVIDUAL",
       qualifications = {},
+      createCheckoutSession = false,
+      is1AedTestMode = false,
     } = body;
 
     if (!fullName || !email) {
@@ -218,7 +221,38 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 8. Establish Session
+    // 8. Optionally create live Nomod Hosted Checkout session if requested & API key is present
+    let checkoutUrl: string | null = null;
+    let checkoutId: string | null = null;
+
+    if (createCheckoutSession && process.env.NOMOD_API_KEY) {
+      const chargeAmount = is1AedTestMode ? 1.0 : serviceFeeAed;
+      const reqOrigin = req.nextUrl?.origin;
+      const session = await createNomodCheckoutSession({
+        applicationId: application.id,
+        packageType: isCouples ? "COUPLES" : "INDIVIDUAL",
+        amountAed: chargeAmount,
+        fullName: account.fullName,
+        email: account.email,
+        phoneNumber: account.phoneNumber,
+        appBaseUrl: reqOrigin,
+      });
+
+      checkoutUrl = session.checkoutUrl;
+      checkoutId = session.checkoutId || null;
+
+      if (checkoutId && payment?.id) {
+        await prisma.payment.update({
+          where: { id: payment.id },
+          data: {
+            transactionRef: checkoutId,
+            amountAed: chargeAmount,
+          },
+        });
+      }
+    }
+
+    // 9. Establish Session
     const sessionToken = await createSessionToken({
       accountId: account.id,
       email: account.email,
@@ -234,6 +268,8 @@ export async function POST(req: NextRequest) {
       paymentId: payment.id,
       paymentStatus: payment.status,
       amountAed: serviceFeeAed,
+      checkoutUrl,
+      checkoutId,
       user: {
         id: account.id,
         email: account.email,

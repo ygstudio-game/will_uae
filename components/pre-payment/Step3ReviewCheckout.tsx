@@ -154,9 +154,9 @@ export function Step3ReviewCheckout({
       {/* Pagehead */}
       <div className="pagehead cro-checkout-head">
         <div className="eyebrow">STEP 3 OF 4 · REVIEW</div>
-        <h1>Review {isCouples ? "your two Wills." : "your Will."}</h1>
+        <h1>Review your Will package</h1>
         <p className="sub">
-          Check your package and contact details. You’ll pay only the OWA service fee at checkout.
+          Check what’s included and verify your email to continue to payment.
         </p>
         <div className="cro-mobile-price">
           <strong>AED {serviceFee.toLocaleString("en-US")} payable to OWA</strong>
@@ -193,7 +193,7 @@ export function Step3ReviewCheckout({
               </button>
             </div>
             <hr className="divider" />
-            <h3>What is included:</h3>
+            <h3>What’s included</h3>
 
             {/* Inclusion Explorer Tabs & Stage */}
             <div className="cro-benefit-explorer">
@@ -205,7 +205,7 @@ export function Step3ReviewCheckout({
                   onClick={() => onUpdateInclusionTab("guided")}
                 >
                   <span className="cro-tab-number">01</span>
-                  <span>Guided questions</span>
+                  <span>Will questionnaire with autosave</span>
                 </button>
                 <button
                   type="button"
@@ -214,7 +214,7 @@ export function Step3ReviewCheckout({
                   onClick={() => onUpdateInclusionTab("bilingual")}
                 >
                   <span className="cro-tab-number">02</span>
-                  <span>Bilingual draft</span>
+                  <span>English and Arabic Will draft</span>
                 </button>
                 <button
                   type="button"
@@ -223,7 +223,7 @@ export function Step3ReviewCheckout({
                   onClick={() => onUpdateInclusionTab("support")}
                 >
                   <span className="cro-tab-number">03</span>
-                  <span>In-app support</span>
+                  <span>In-app support and document help</span>
                 </button>
                 <button
                   type="button"
@@ -232,7 +232,7 @@ export function Step3ReviewCheckout({
                   onClick={() => onUpdateInclusionTab("court")}
                 >
                   <span className="cro-tab-number">04</span>
-                  <span>ADJD submission</span>
+                  <span>Application review and ADJD submission</span>
                 </button>
               </div>
 
@@ -321,7 +321,7 @@ export function Step3ReviewCheckout({
               className="link draft-preview-link"
               onClick={onOpenSample}
             >
-              See a sample bilingual Will <ArrowRight className="icon inline w-4 h-4 ml-1" aria-hidden="true" />
+              View a sample bilingual Will <ArrowRight className="icon inline w-4 h-4 ml-1" aria-hidden="true" />
             </button>
           </div>
         </section>
@@ -331,12 +331,12 @@ export function Step3ReviewCheckout({
           <div className="cardhead" style={{ borderTop: "3px solid #A37E44", borderTopLeftRadius: "16px", borderTopRightRadius: "16px" }}>
             <div>
               <span className="eyebrow" style={{ color: "#A37E44" }}>APPLICATION ACCESS & SECURITY</span>
-              <h3>Contact Details & Email Verification</h3>
+              <h3>Verify your email</h3>
             </div>
           </div>
           <div className="cardbody">
             <p className="small muted cro-contact-intro" style={{ marginBottom: "1.25rem" }}>
-              Enter your email address to secure your application, save your progress, and receive your official bilingual ADJD Will documents.
+              We’ll send a six-digit code to this address. Use the same email to sign in and return to your questionnaire.
             </p>
 
             {otpError && (
@@ -513,7 +513,7 @@ export function Step3ReviewCheckout({
                         disabled={otpLoading || otpCode.length !== 6}
                       >
                         {otpLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-                        <span>Verify & Continue</span>
+                        <span>Verify email</span>
                       </button>
 
                       <button
@@ -523,7 +523,7 @@ export function Step3ReviewCheckout({
                         disabled={otpLoading || resendCooldown > 0}
                         style={{ height: "46px", fontSize: "13px", padding: "0 16px", borderRadius: "8px" }}
                       >
-                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend Code"}
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
                       </button>
                     </div>
 
@@ -544,7 +544,7 @@ export function Step3ReviewCheckout({
           <div className="card cro-order">
             <div className="cardbody">
               <div className="spread">
-                <span className="eyebrow">PAYABLE TO OWA TODAY</span>
+                <span className="eyebrow">DUE TODAY TO ONLINE WILLS ADVISOR</span>
                 <button className="link small" onClick={onEditPackage}>
                   Change package
                 </button>
@@ -560,15 +560,15 @@ export function Step3ReviewCheckout({
               {/* All-inclusive transparent breakdown */}
               <div className="my-3 p-3 rounded-lg bg-[#FAF7F2] border border-[#E5E0D8] text-xs space-y-1.5 text-left">
                 <div className="flex justify-between text-gray-600">
-                  <span>OWA preparation & review fee:</span>
+                  <span>Due today to Online Wills Advisor:</span>
                   <span className="font-semibold text-gray-900">AED {serviceFee.toLocaleString("en-US")}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
-                  <span>ADJD court registry fee (later):</span>
+                  <span>Paid separately to ADJD (Registration for {isCouples ? "two Regular Wills" : "one Regular Will"}):</span>
                   <span className="font-semibold text-gray-900">AED {courtFee.toLocaleString("en-US")}</span>
                 </div>
                 <div className="pt-1.5 border-t border-[#E5E0D8] flex justify-between font-bold text-[#0B1528]">
-                  <span>Total all-inclusive:</span>
+                  <span>Estimated total:</span>
                   <span className="text-[#8C6D41]">AED {(serviceFee + courtFee).toLocaleString("en-US")}</span>
                 </div>
               </div>
@@ -604,24 +604,24 @@ export function Step3ReviewCheckout({
 
         {/* Questions FAQ */}
         <section className="cro-questions">
-          <h3>Before you continue</h3>
+          <h3>What to expect after checkout</h3>
           <div className="pre-faq">
             <details>
-              <summary>Do I need my documents now?</summary>
+              <summary>When do I upload my documents?</summary>
               <p>
-                No uploads are needed at checkout. You’ll add identity documents and addresses in the questionnaire. Required details and documents must be complete before your draft can be generated.
+                Add your identity documents in the questionnaire after payment. Complete the required details and uploads before generating your draft.
               </p>
             </details>
             <details>
               <summary>Can I finish the questionnaire later?</summary>
               <p>
-                Yes. Save your progress and return through email sign-in. Your progress is saved securely to your account so you can return at any time.
+                Yes. Your progress saves as you go. Sign in with your verified email to return to the questionnaire.
               </p>
             </details>
             <details>
-              <summary>What happens after I pay?</summary>
+              <summary>When do I pay the ADJD fee?</summary>
               <p>
-                Your questionnaire and in-app support become available. Complete the required details and documents to generate your draft{isCouples ? "; both Wills must be complete" : ""}. OWA then reviews the application before submission.
+                We review and submit your completed application to ADJD. You pay the court fee directly to ADJD when requested.
               </p>
             </details>
           </div>

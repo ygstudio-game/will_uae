@@ -10,7 +10,7 @@ interface Step4PaymentProps {
   onOpenHelp: () => void;
   onEditPackage: () => void;
   onEditContact: () => void;
-  onPay: () => Promise<any>;
+  onPay: (options?: { createCheckoutSession?: boolean; is1AedTestMode?: boolean }) => Promise<any>;
   onPaymentConfirmed?: (data: any) => void;
   loading: boolean;
   error: string | null;
@@ -100,18 +100,21 @@ export function Step4Payment({
   }, [hasOpenedNomod, activeAppId, onPaymentConfirmed]);
 
   const handleNomodHandoff = async () => {
-    setHasOpenedNomod(true);
-    setPollStatusText("Nomod checkout opened. Waiting for payment...");
-    // Initialize or save application intent in background and capture applicationId
-    if (onPay) {
-      try {
-        const initRes = await onPay();
-        if (initRes?.applicationId) {
-          setActiveAppId(initRes.applicationId);
-        }
-      } catch (e) {
-        console.warn("Could not pre-init application intent:", e);
+    setPollStatusText("Redirecting to Nomod secure checkout...");
+    try {
+      const initRes = await onPay({ createCheckoutSession: true, is1AedTestMode });
+      if (initRes?.applicationId) {
+        setActiveAppId(initRes.applicationId);
       }
+      if (initRes?.checkoutUrl) {
+        window.location.href = initRes.checkoutUrl;
+        return;
+      }
+      // Fallback to static hosted link if checkoutUrl wasn't returned
+      setHasOpenedNomod(true);
+      window.open(nomodUrl, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      setPollStatusText(null);
     }
   };
 
@@ -218,8 +221,8 @@ export function Step4Payment({
       {/* Pagehead */}
       <div className="pagehead saas-checkout-head">
         <span className="eyebrow">STEP 4 OF 4 · PAYMENT</span>
-        <h1>Complete your checkout</h1>
-        <p className="sub">Your Will preparation with Online Wills Advisor.</p>
+        <h1>Pay for your Will preparation</h1>
+        <p className="sub">After payment is confirmed, you can open your Will questionnaire and start adding your details and documents.</p>
       </div>
 
       <div className="saas-checkout">
@@ -317,7 +320,7 @@ export function Step4Payment({
             </div>
           </div>
           <p className="saas-demo-info">
-            Your payment opens in a new tab on Nomod. Card details are entered there, not on this page.
+            You will be redirected to Nomod&apos;s secure checkout page and returned to your dashboard automatically once payment is confirmed.
           </p>
           {error && (
             <div className="saas-error" role="status">
@@ -347,16 +350,24 @@ export function Step4Payment({
             <strong>AED {payableAmount.toLocaleString("en-US")}</strong>
           </div>
 
-          <a
-            className="btn primary saas-pay-cta"
-            href={nomodUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            className="btn primary saas-pay-cta w-full"
             onClick={handleNomodHandoff}
+            disabled={loading || simulating}
           >
-            <span>Pay AED {payableAmount.toLocaleString("en-US")}{is1AedTestMode ? " (Live Test)" : ""}</span>
-            <ArrowRight className="icon inline w-4 h-4 ml-1" aria-hidden="true" />
-          </a>
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Preparing checkout...</span>
+              </>
+            ) : (
+              <>
+                <span>Pay AED {payableAmount.toLocaleString("en-US")}{is1AedTestMode ? " (Live Test)" : ""}</span>
+                <ArrowRight className="icon inline w-4 h-4 ml-1" aria-hidden="true" />
+              </>
+            )}
+          </button>
 
           {/* Instant Simulation Action for Dev & Production Testing */}
           <div className="mt-2 text-center">
@@ -403,7 +414,7 @@ export function Step4Payment({
         </section>
       </div>
 
-      <p className="small muted nomod-handoff-note">
+      <p className="small muted nomod-handoff-note text-center max-w-2xl mx-auto px-4">
         Already paid? Your questionnaire unlocks automatically upon payment receipt. If needed, click &lsquo;Check status&rsquo; or sign in with your email.
       </p>
 
@@ -439,44 +450,21 @@ export function Step4Payment({
         </button>
       </div>
 
-      {/* FAQs */}
-      <div className="saas-questions">
-        <details>
-          <summary>What happens after I pay?</summary>
-          <p>
-            Verify your email to open your paid application. Add documents and complete the six sections{isCouples ? " for both Wills" : ""}, then review your bilingual draft. OWA reviews your completed application before submission to ADJD.
-          </p>
-        </details>
-        <details>
-          <summary>Do I need my documents now?</summary>
-          <p>
-            No. Upload your identity documents in the questionnaire after payment. You can save your progress and return later.
-          </p>
-        </details>
-        <details>
-          <summary>Does this complete court registration?</summary>
-          <p>
-            No. This payment starts Will preparation. The court fee is paid directly to ADJD later. OWA submits your completed application after review and court payment; ADJD decides registration.
-          </p>
-        </details>
-      </div>
-
       {/* Mobile Sticky Pay Bar */}
       <div className="saas-mobile-pay">
         <span>
           <small>OWA service fee{is1AedTestMode ? " (Test 1 AED)" : ""}</small>
           <strong>AED {payableAmount.toLocaleString("en-US")}</strong>
         </span>
-        <a
+        <button
+          type="button"
           className="btn primary"
-          href={nomodUrl}
-          target="_blank"
-          rel="noopener noreferrer"
           onClick={handleNomodHandoff}
+          disabled={loading || simulating}
         >
-          <span>Pay AED {payableAmount.toLocaleString("en-US")} on Nomod</span>
+          <span>{loading ? "Preparing..." : `Pay AED ${payableAmount.toLocaleString("en-US")} on Nomod`}</span>
           <ArrowRight className="icon inline w-4 h-4 ml-1" aria-hidden="true" />
-        </a>
+        </button>
       </div>
     </div>
   );

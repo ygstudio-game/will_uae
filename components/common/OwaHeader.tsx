@@ -63,7 +63,7 @@ export function OwaHeader({ activeTab }: OwaHeaderProps) {
       </div>
 
       {/* Main Top Application Header */}
-      <header className="bg-[#FFFEFA] border-b border-[#E4DFEE] px-4 sm:px-8 py-3 select-none sticky top-0 z-40 shadow-2xs">
+      <header className="bg-[#FFFEFA] border-b border-[#E4DFEE] px-4 sm:px-8 py-3 select-none relative z-40 shadow-2xs">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
           {/* Brand */}
           <div className="flex items-center gap-4">

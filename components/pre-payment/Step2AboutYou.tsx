@@ -76,13 +76,13 @@ export function Step2AboutYou({
 
   return (
     <div className="pre-step-2">
-      {/* Pagehead matching screenshot 1 */}
+      {/* Pagehead matching screenshot 2 */}
       <div className="pagehead" style={{ marginBottom: "26px" }}>
         <h1 style={{ fontFamily: "Georgia, serif", fontSize: "38px", color: "#160826", margin: "0 0 8px 0", fontWeight: 400 }}>
-          A little about you and your family.
+          About you
         </h1>
         <p className="sub" style={{ fontSize: "14.5px", color: "#6C6478", margin: 0, lineHeight: 1.6 }}>
-          These details help us prepare your questionnaire. No document uploads are needed yet.
+          Enter your name as shown on your passport. You&apos;ll add your identity documents in the questionnaire after payment.
         </p>
       </div>
 
@@ -100,7 +100,7 @@ export function Step2AboutYou({
           <div className="cardbody" style={{ padding: "28px" }}>
             <label className="field" style={{ display: "block", marginBottom: "20px" }}>
               <span style={{ display: "block", fontSize: "13.5px", fontWeight: 600, color: "#29213F", marginBottom: "8px" }}>
-                Your full name *
+                Your full name
               </span>
               <input
                 type="text"
@@ -124,12 +124,9 @@ export function Step2AboutYou({
                   outline: "none",
                 }}
               />
-              <span className="hint" style={{ marginTop: "6px", display: "block", color: "#797287", fontSize: "12.5px" }}>
-                Use your name as shown on your passport.
-              </span>
             </label>
 
-            {/* Single Children Sub-Card (matching Screenshot 1) */}
+            {/* Single Children Sub-Card */}
             <div
               style={{
                 background: "#FAF7FC",
@@ -140,11 +137,14 @@ export function Step2AboutYou({
               }}
             >
               <fieldset className="pre-question" style={{ margin: 0, padding: 0, border: 0 }}>
-                <legend style={{ fontSize: "14px", fontWeight: 600, color: "#1D1929", marginBottom: "12px" }}>
+                <legend style={{ fontSize: "14px", fontWeight: 600, color: "#1D1929", marginBottom: "4px" }}>
                   {isCouples
-                    ? "Do either of you have children under 18? *"
-                    : "Do you have any children under 18? *"}
+                    ? "Do either of you have children under 18?"
+                    : "Do you have any children under 18?"}
                 </legend>
+                <p style={{ fontSize: "12.5px", color: "#6C6478", margin: "0 0 12px 0" }}>
+                  Your answer helps us show you the relevant guardianship questions.
+                </p>
                 <div className="pre-options" style={{ display: "flex", gap: "12px" }}>
                   <label
                     className={`pre-radio ${childrenVal === true ? "selected" : ""}`}
@@ -250,8 +250,8 @@ export function Step2AboutYou({
             </h3>
             <p style={{ fontSize: "12.5px", lineHeight: "1.65", color: "#E0F7F0", margin: 0 }}>
               {isCouples
-                ? "You’ll enter your partner’s identity and contact details. Each Will can list different children and appointments."
-                : "You’ll enter your full identity and contact details in the questionnaire. Each Will can list your beneficiaries and appointments."}
+                ? "Complete the questionnaire for both Wills. Each Will can name different beneficiaries, executors and guardians."
+                : "Complete the questionnaire for your Will. You can name your beneficiaries, executors and guardians."}
             </p>
           </div>
         </aside>
@@ -304,7 +304,7 @@ export function Step2AboutYou({
             cursor: "pointer",
           }}
         >
-          <span>← Back</span>
+          <span>Back to package choice</span>
         </button>
         <button
           type="button"
@@ -325,7 +325,7 @@ export function Step2AboutYou({
             cursor: "pointer",
           }}
         >
-          <span>Review your package</span>
+          <span>Review your Will package</span>
           <ArrowRight className="icon inline w-4 h-4 ml-1" aria-hidden="true" />
         </button>
       </div>

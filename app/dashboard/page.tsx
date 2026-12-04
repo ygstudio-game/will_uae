@@ -144,7 +144,13 @@ function DashboardContent() {
     }
 
     if (appIdToLoad) {
-      fetch(`/api/applications/${appIdToLoad}`)
+      const verifyIfNeeded =
+        paymentNotification === "nomod_return"
+          ? fetch(`/api/checkout/status?applicationId=${encodeURIComponent(appIdToLoad)}`).catch(() => null)
+          : Promise.resolve(null);
+
+      verifyIfNeeded
+        .then(() => fetch(`/api/applications/${appIdToLoad}`))
         .then((res) => {
           if (res.status === 401) {
             router.push("/auth/signin?redirect=/dashboard");

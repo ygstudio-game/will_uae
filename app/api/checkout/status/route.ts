@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getNomodCheckoutSession } from "@/lib/nomod";
 
 export const dynamic = "force-dynamic";
 
@@ -60,11 +61,48 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const initialPayment = application.payments.find(
+    let initialPayment = application.payments.find(
       (p) => p.milestone === "INITIAL_SERVICE_FEE"
     );
 
-    const isPaid = initialPayment?.status === "COMPLETED";
+    let isPaid = initialPayment?.status === "COMPLETED";
+
+    // Live Nomod API verification fallback if webhook hasn't arrived yet
+    if (
+      !isPaid &&
+      initialPayment &&
+      initialPayment.transactionRef &&
+      !initialPayment.transactionRef.startsWith("NOMOD-INTENT-") &&
+      !initialPayment.transactionRef.startsWith("SIM-NOMOD-") &&
+      process.env.NOMOD_API_KEY
+    ) {
+      try {
+        const nomodSession = await getNomodCheckoutSession(initialPayment.transactionRef);
+        if (nomodSession?.paid) {
+          initialPayment = await prisma.payment.update({
+            where: { id: initialPayment.id },
+            data: {
+              status: "COMPLETED",
+              amountAed: nomodSession.amount > 0 ? nomodSession.amount : initialPayment.amountAed,
+            },
+          });
+          await prisma.auditEvent.create({
+            data: {
+              applicationId: application.id,
+              actor: "Nomod Checkout Status API",
+              action: "INITIAL_SERVICE_FEE_PAID",
+              details: {
+                checkoutId: initialPayment.transactionRef,
+                amountAed: Number(initialPayment.amountAed),
+              },
+            },
+          });
+          isPaid = true;
+        }
+      } catch (verifyErr) {
+        console.warn("[Nomod Status Verify Warning]:", verifyErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

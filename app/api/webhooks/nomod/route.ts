@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyNomodSignature } from "@/lib/nomod";
+import { verifyNomodSignature, verifySvixWebhookSignature } from "@/lib/nomod";
 import { sendPaymentReceiptEmail, sendOnboardingWelcomeEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -15,25 +15,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
     }
 
-    const signature = req.headers.get("x-nomod-signature");
+    const svixId = req.headers.get("svix-id");
+    const svixTimestamp = req.headers.get("svix-timestamp");
+    const svixSignature = req.headers.get("svix-signature");
+    const legacySignature = req.headers.get("x-nomod-signature");
     const secret = process.env.NOMOD_WEBHOOK_SECRET;
 
     // Extract transaction properties from either nested (event.data) or flat webhook payload
     const data = body.data || body;
-    const txId = data.id || data.transactionId || body.id || "";
+    const eventType = String(body.type || body.event || "").toLowerCase();
+    const txId = String(data.id || data.transactionId || data.checkout_id || body.id || "");
     const isSimulation = String(txId).startsWith("SIM-NOMOD-") || body.isSimulation === true || data.isSimulation === true;
 
-    // Permit simulation in both development and production; enforce signature check only for live non-simulated webhooks
-    if (!isSimulation && secret && !verifyNomodSignature(rawBody, signature, secret)) {
-      return NextResponse.json(
-        { success: false, error: "Invalid webhook signature" },
-        { status: 401 }
-      );
+    // Enforce Svix (or legacy HMAC) signature check for live non-simulated webhooks when secret is configured
+    if (!isSimulation && secret) {
+      const svixValid = svixSignature
+        ? verifySvixWebhookSignature(rawBody, { svixId, svixTimestamp, svixSignature }, secret)
+        : false;
+      const legacyValid = legacySignature
+        ? verifyNomodSignature(rawBody, legacySignature, secret)
+        : false;
+
+      if (!svixValid && !legacyValid) {
+        return NextResponse.json(
+          { success: false, error: "Invalid webhook signature" },
+          { status: 401 }
+        );
+      }
     }
     const email = (data.customer?.email || data.email || body.email || "").trim().toLowerCase();
     const amount = Number(data.amount || body.amount || 0);
     const status = (data.status || body.status || "").toLowerCase();
-    const applicationId = data.metadata?.applicationId || body.metadata?.applicationId;
+    const applicationId =
+      data.reference_id ||
+      data.metadata?.applicationId ||
+      body.reference_id ||
+      body.metadata?.applicationId;
 
     if (!txId) {
       return NextResponse.json(
@@ -59,7 +76,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Only process successful payments
-    const isSuccess = status === "paid" || status === "succeeded" || status === "completed" || body.event === "payment.succeeded";
+    const isSuccess =
+      status === "paid" ||
+      status === "succeeded" ||
+      status === "completed" ||
+      eventType === "charge.completed" ||
+      eventType === "checkout.completed" ||
+      eventType === "payment.succeeded";
     if (!isSuccess) {
       return NextResponse.json({
         success: true,
